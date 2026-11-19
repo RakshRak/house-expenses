@@ -51,8 +51,11 @@ const GH = (() => {
       }
       return { data: JSON.parse(b64decode(content)), sha: file.sha };
     } catch (e) {
-      if (e.status === 404) return { data: null, sha: null };
-      throw e;
+      if (e.status !== 404) throw e;
+      // GitHub also says 404 when the token can't see the repo, so check the repo itself:
+      // only treat it as "no data yet" if the repo is reachable and just missing the file.
+      await request(cfg, 'GET', `/repos/${cfg.owner}/${cfg.repo}`);
+      return { data: null, sha: null };
     }
   }
 

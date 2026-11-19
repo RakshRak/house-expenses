@@ -31,3 +31,7 @@ To revoke access, delete the token on GitHub or tap **Lock & forget token** in S
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
+
+## Troubleshooting
+
+- **404 errors in the console / "Can't open RakshRak/house-expenses-data"**: the token can't see the data repo. Create a new fine-grained token with *Only select repositories → house-expenses-data* and *Contents: Read and write*, then lock (More → Settings) and unlock with it.

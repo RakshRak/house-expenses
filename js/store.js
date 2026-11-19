@@ -28,6 +28,7 @@ const Store = (() => {
   let dirty = false;
   let version = 0;
   let saving = false;
+  let lastErrorWasAuth = false;
   let pending = false;
   let timer = null;
   let statusCb = () => {};
@@ -112,6 +113,7 @@ const Store = (() => {
     if (!dirty || !cfg) return;
     if (saving) { pending = true; return; }
     saving = true;
+    lastErrorWasAuth = false;
     statusCb('saving');
     try {
       for (let attempt = 0; ; attempt++) {
@@ -131,11 +133,13 @@ const Store = (() => {
       statusCb(dirty ? 'saving' : 'saved');
     } catch (e) {
       console.error(e);
+      lastErrorWasAuth = [401, 403, 404].includes(e.status);
       persistCache();
       statusCb(navigator.onLine ? 'error' : 'offline', e);
     } finally {
       saving = false;
-      if (pending || dirty) { pending = false; if (dirty && navigator.onLine) setTimeout(flush, 1500); }
+      // Retry after network blips, but not on auth/permission errors: retrying those just spams GitHub.
+      if (pending || dirty) { pending = false; if (dirty && navigator.onLine && !lastErrorWasAuth) setTimeout(flush, 1500); }
     }
   }
 

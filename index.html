@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#2a78d6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="House">
   <title>House Expenses</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
   <script src="js/github.js" defer></script>
@@ -14,25 +20,39 @@
   <script src="js/app.js" defer></script>
 </head>
 <body>
+  <!-- Loading -->
+  <div id="loading" class="loading"><div class="spinner"></div><p class="muted">Loading your expenses…</p></div>
+
   <!-- Unlock screen -->
   <section id="unlock" class="unlock hidden">
     <div class="card unlock-card">
-      <h1>🏠 House Expenses</h1>
-      <p class="muted">Your data is stored in your private GitHub repo. Paste a fine-grained token that can read and write it.</p>
+      <div class="unlock-logo">🏠</div>
+      <h1>House Expenses</h1>
+      <p class="muted">Your data stays in your private GitHub repo. Unlock with your token.</p>
       <form id="unlock-form">
-        <label>GitHub username <input name="owner" required value="RakshRak" autocomplete="username"></label>
-        <label>Private data repo <input name="repo" required value="house-expenses-data"></label>
-        <label>Token <input name="token" type="password" required placeholder="github_pat_…" autocomplete="current-password"></label>
-        <button class="btn primary" type="submit">Unlock</button>
+        <label>Token
+          <div class="input-with-btn">
+            <input name="token" type="password" required placeholder="github_pat_…" autocomplete="current-password" spellcheck="false">
+            <button type="button" class="btn ghost" id="toggle-token" aria-label="Show token">👁</button>
+          </div>
+        </label>
+        <details class="small">
+          <summary class="muted">Repository settings</summary>
+          <div class="stack">
+            <label>GitHub username <input name="owner" required value="RakshRak" autocomplete="username"></label>
+            <label>Private data repo <input name="repo" required value="house-expenses-data"></label>
+          </div>
+        </details>
+        <button class="btn primary big" type="submit">Unlock</button>
         <p id="unlock-error" class="error"></p>
       </form>
       <details class="muted small">
-        <summary>How do I create a token?</summary>
+        <summary>How do I get a token?</summary>
         <ol>
-          <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
-          <li>Repository access: <b>Only select repositories</b> → <code>house-expenses-data</code>.</li>
-          <li>Permissions → Repository → <b>Contents: Read and write</b>.</li>
-          <li>Generate, copy, and paste it here. It stays only in this browser.</li>
+          <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token ↗</a></li>
+          <li>Repository access: <b>Only select repositories</b> → <code>house-expenses-data</code></li>
+          <li>Permissions → Repository → <b>Contents: Read and write</b></li>
+          <li>Generate, copy, and paste it above. It stays only in this browser.</li>
         </ol>
       </details>
     </div>
@@ -41,59 +61,114 @@
   <!-- Main app -->
   <div id="app" class="hidden">
     <header class="topbar">
-      <h1>🏠 House Expenses</h1>
-      <span id="sync-status" class="sync" title="Sync status"></span>
+      <h1 id="page-title">Home</h1>
+      <button id="sync-status" class="sync" title="Sync status"></button>
     </header>
 
-    <nav class="tabs" id="tabs">
-      <button data-tab="add" class="active">➕ Add</button>
-      <button data-tab="list">📋 Expenses</button>
-      <button data-tab="summary">📊 Summary</button>
-      <button data-tab="vendors">🏪 Vendors</button>
-      <button data-tab="recurring">🔁 Recurring</button>
-      <button data-tab="settings">⚙️ Settings</button>
-    </nav>
-
     <main>
+      <!-- Home -->
+      <section id="tab-home" class="tab">
+        <div class="hero">
+          <div class="hero-label">Total spent on the house</div>
+          <div class="hero-value" id="hero-total">₹0</div>
+          <div class="hero-sub" id="hero-sub"></div>
+        </div>
+        <div class="tiles two" id="home-tiles"></div>
+        <div class="card">
+          <div class="card-head"><h3>Quick add</h3></div>
+          <div class="quick-grid" id="quick-add"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Recent</h3><button class="link" data-goto="list">See all →</button></div>
+          <div id="recent"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Where the money went</h3><button class="link" data-goto="summary">Details →</button></div>
+          <div id="home-cats"></div>
+        </div>
+      </section>
+
       <!-- Add / edit -->
-      <section id="tab-add" class="tab">
-        <form id="expense-form" class="card form-grid">
-          <h2 id="form-title">Add expense</h2>
+      <section id="tab-add" class="tab hidden">
+        <form id="expense-form" class="form-grid">
           <input type="hidden" name="id">
-          <label>Date <input type="date" name="date" required></label>
-          <label>Category <select name="category" required></select></label>
-          <label>Stage <select name="stage"></select></label>
-          <label>Vendor / paid to <input name="vendor" list="vendor-list" autocomplete="off" placeholder="e.g. Ramesh Cement Traders"></label>
-          <div class="row3">
-            <label>Quantity <input type="number" name="quantity" step="any" min="0" inputmode="decimal"></label>
-            <label>Unit <select name="unit"></select></label>
-            <label>Rate (₹) <input type="number" name="rate" step="any" min="0" inputmode="decimal"></label>
+          <div class="card amount-card">
+            <label class="amount-label">Amount
+              <div class="amount-input"><span>₹</span><input type="number" name="amount" step="any" min="0" required inputmode="decimal" placeholder="0"></div>
+              <span class="hint" id="amount-hint"></span>
+            </label>
           </div>
-          <label>Amount (₹) <input type="number" name="amount" step="any" min="0" required inputmode="decimal">
-            <span class="hint" id="amount-hint"></span></label>
-          <label>Payment method <select name="paymentMethod" required></select></label>
-          <label>Note <input name="note" placeholder="Brand, bill no., details…"></label>
-          <div class="actions">
-            <button class="btn primary" type="submit">Save</button>
+
+          <div class="card">
+            <div class="field-label">Category</div>
+            <input type="hidden" name="category" required>
+            <div class="chip-grid" id="category-chips"></div>
+          </div>
+
+          <div class="card">
+            <div class="field-label">Quantity × rate <span class="muted small">(optional, fills in the amount)</span></div>
+            <div class="row3">
+              <label>Quantity <input type="number" name="quantity" step="any" min="0" inputmode="decimal"></label>
+              <label>Unit <select name="unit"></select></label>
+              <label>Rate (₹) <input type="number" name="rate" step="any" min="0" inputmode="decimal"></label>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div>
+              <div class="field-label">Paid by</div>
+              <input type="hidden" name="paymentMethod" required>
+              <div class="pills" id="payment-pills"></div>
+            </div>
+            <label>Vendor / paid to <input name="vendor" list="vendor-list" autocomplete="off" placeholder="e.g. Ramesh Cement Traders"></label>
+            <label>Construction stage <select name="stage"></select></label>
+            <div>
+              <div class="field-label">Date</div>
+              <div class="date-row">
+                <div class="pills" id="date-pills">
+                  <button type="button" class="pill" data-days="0">Today</button>
+                  <button type="button" class="pill" data-days="1">Yesterday</button>
+                </div>
+                <input type="date" name="date" required>
+              </div>
+            </div>
+            <label>Note <input name="note" placeholder="Brand, bill no., details…"></label>
+          </div>
+
+          <div class="sticky-actions">
             <button class="btn" type="button" id="cancel-edit" hidden>Cancel</button>
+            <button class="btn primary big" type="submit" id="save-expense">Save expense</button>
           </div>
         </form>
       </section>
 
       <!-- List -->
       <section id="tab-list" class="tab hidden">
-        <div class="card filters" id="filters">
-          <input type="search" name="q" placeholder="Search notes or vendor…">
-          <label>From <input type="date" name="from"></label>
-          <label>To <input type="date" name="to"></label>
-          <select name="category"><option value="">All categories</option></select>
-          <select name="stage"><option value="">All stages</option></select>
-          <select name="vendor"><option value="">All vendors</option></select>
-          <select name="paymentMethod"><option value="">All payment methods</option></select>
-          <button class="btn" type="button" id="clear-filters">Clear</button>
-          <button class="btn" type="button" id="export-csv">⬇ CSV</button>
+        <div class="filters-bar">
+          <input type="search" id="search" placeholder="🔍  Search notes, vendor, category…">
+          <div class="pills scroll" id="period-pills">
+            <button class="pill active" data-period="all">All</button>
+            <button class="pill" data-period="this-month">This month</button>
+            <button class="pill" data-period="last-month">Last month</button>
+            <button class="pill" data-period="this-year">This year</button>
+            <button class="pill" id="toggle-filters">⚙ Filters <span id="filter-count"></span></button>
+          </div>
+          <div class="card filters hidden" id="filters">
+            <label>From <input type="date" name="from"></label>
+            <label>To <input type="date" name="to"></label>
+            <label>Category <select name="category"></select></label>
+            <label>Stage <select name="stage"></select></label>
+            <label>Vendor <select name="vendor"></select></label>
+            <label>Payment <select name="paymentMethod"></select></label>
+            <div class="actions">
+              <button class="btn" type="button" id="clear-filters">Clear all</button>
+            </div>
+          </div>
         </div>
-        <p class="total-line" id="filtered-total"></p>
+        <div class="total-bar">
+          <span id="filtered-total"></span>
+          <button class="btn small" type="button" id="export-csv">⬇ CSV</button>
+        </div>
         <div id="expense-list"></div>
       </section>
 
@@ -101,14 +176,25 @@
       <section id="tab-summary" class="tab hidden">
         <div class="tiles" id="tiles"></div>
         <div class="card"><h3>Spend by month</h3><div class="chart-box"><canvas id="chart-month"></canvas></div></div>
-        <div class="card"><h3>By category</h3><div class="chart-box" id="box-category"><canvas id="chart-category"></canvas></div></div>
-        <div class="card"><h3>By construction stage</h3><div class="chart-box" id="box-stage"><canvas id="chart-stage"></canvas></div></div>
-        <div class="card"><h3>By payment method</h3><div class="chart-box" id="box-payment"><canvas id="chart-payment"></canvas></div></div>
+        <div class="card"><h3>By category</h3><div class="chart-box"><canvas id="chart-category"></canvas></div></div>
+        <div class="card"><h3>By construction stage</h3><div class="chart-box"><canvas id="chart-stage"></canvas></div></div>
+        <div class="card"><h3>By payment method</h3><div class="chart-box"><canvas id="chart-payment"></canvas></div></div>
         <div class="card"><h3>Materials bought</h3><div id="materials"></div></div>
+      </section>
+
+      <!-- More -->
+      <section id="tab-more" class="tab hidden">
+        <div class="card menu">
+          <button data-goto="vendors"><span>🏪</span><div><b>Vendors</b><small>How much you've paid each vendor</small></div><i>›</i></button>
+          <button data-goto="recurring"><span>🔁</span><div><b>Recurring expenses</b><small>Watchman, rent, EMI: added every month</small></div><i>›</i></button>
+          <button data-goto="settings"><span>⚙️</span><div><b>Settings</b><small>Lists, backup, lock</small></div><i>›</i></button>
+        </div>
+        <p class="muted small center" id="install-hint"></p>
       </section>
 
       <!-- Vendors -->
       <section id="tab-vendors" class="tab hidden">
+        <input type="search" id="vendor-search" placeholder="🔍  Search vendors…">
         <div id="vendor-summary"></div>
       </section>
 
@@ -160,9 +246,18 @@
         </div>
       </section>
     </main>
+
+    <!-- Bottom navigation -->
+    <nav class="bottom-nav" id="nav">
+      <button data-tab="home" class="active"><span>🏠</span>Home</button>
+      <button data-tab="list"><span>📋</span>Expenses</button>
+      <button data-tab="add" class="add-btn" aria-label="Add expense"><span>＋</span></button>
+      <button data-tab="summary"><span>📊</span>Summary</button>
+      <button data-tab="more"><span>☰</span>More</button>
+    </nav>
   </div>
 
   <datalist id="vendor-list"></datalist>
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden"><span id="toast-msg"></span><button id="toast-action" class="link" hidden></button></div>
 </body>
 </html>
