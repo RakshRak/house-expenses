@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2a78d6">
+  <title>House Expenses</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+  <script src="js/github.js" defer></script>
+  <script src="js/recurring.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <!-- Unlock screen -->
+  <section id="unlock" class="unlock hidden">
+    <div class="card unlock-card">
+      <h1>🏠 House Expenses</h1>
+      <p class="muted">Your data is stored in your private GitHub repo. Paste a fine-grained token that can read and write it.</p>
+      <form id="unlock-form">
+        <label>GitHub username <input name="owner" required value="RakshRak" autocomplete="username"></label>
+        <label>Private data repo <input name="repo" required value="house-expenses-data"></label>
+        <label>Token <input name="token" type="password" required placeholder="github_pat_…" autocomplete="current-password"></label>
+        <button class="btn primary" type="submit">Unlock</button>
+        <p id="unlock-error" class="error"></p>
+      </form>
+      <details class="muted small">
+        <summary>How do I create a token?</summary>
+        <ol>
+          <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+          <li>Repository access: <b>Only select repositories</b> → <code>house-expenses-data</code>.</li>
+          <li>Permissions → Repository → <b>Contents: Read and write</b>.</li>
+          <li>Generate, copy, and paste it here. It stays only in this browser.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <!-- Main app -->
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <h1>🏠 House Expenses</h1>
+      <span id="sync-status" class="sync" title="Sync status"></span>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="add" class="active">➕ Add</button>
+      <button data-tab="list">📋 Expenses</button>
+      <button data-tab="summary">📊 Summary</button>
+      <button data-tab="vendors">🏪 Vendors</button>
+      <button data-tab="recurring">🔁 Recurring</button>
+      <button data-tab="settings">⚙️ Settings</button>
+    </nav>
+
+    <main>
+      <!-- Add / edit -->
+      <section id="tab-add" class="tab">
+        <form id="expense-form" class="card form-grid">
+          <h2 id="form-title">Add expense</h2>
+          <input type="hidden" name="id">
+          <label>Date <input type="date" name="date" required></label>
+          <label>Category <select name="category" required></select></label>
+          <label>Stage <select name="stage"></select></label>
+          <label>Vendor / paid to <input name="vendor" list="vendor-list" autocomplete="off" placeholder="e.g. Ramesh Cement Traders"></label>
+          <div class="row3">
+            <label>Quantity <input type="number" name="quantity" step="any" min="0" inputmode="decimal"></label>
+            <label>Unit <select name="unit"></select></label>
+            <label>Rate (₹) <input type="number" name="rate" step="any" min="0" inputmode="decimal"></label>
+          </div>
+          <label>Amount (₹) <input type="number" name="amount" step="any" min="0" required inputmode="decimal">
+            <span class="hint" id="amount-hint"></span></label>
+          <label>Payment method <select name="paymentMethod" required></select></label>
+          <label>Note <input name="note" placeholder="Brand, bill no., details…"></label>
+          <div class="actions">
+            <button class="btn primary" type="submit">Save</button>
+            <button class="btn" type="button" id="cancel-edit" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- List -->
+      <section id="tab-list" class="tab hidden">
+        <div class="card filters" id="filters">
+          <input type="search" name="q" placeholder="Search notes or vendor…">
+          <label>From <input type="date" name="from"></label>
+          <label>To <input type="date" name="to"></label>
+          <select name="category"><option value="">All categories</option></select>
+          <select name="stage"><option value="">All stages</option></select>
+          <select name="vendor"><option value="">All vendors</option></select>
+          <select name="paymentMethod"><option value="">All payment methods</option></select>
+          <button class="btn" type="button" id="clear-filters">Clear</button>
+          <button class="btn" type="button" id="export-csv">⬇ CSV</button>
+        </div>
+        <p class="total-line" id="filtered-total"></p>
+        <div id="expense-list"></div>
+      </section>
+
+      <!-- Summary -->
+      <section id="tab-summary" class="tab hidden">
+        <div class="tiles" id="tiles"></div>
+        <div class="card"><h3>Spend by month</h3><div class="chart-box"><canvas id="chart-month"></canvas></div></div>
+        <div class="card"><h3>By category</h3><div class="chart-box" id="box-category"><canvas id="chart-category"></canvas></div></div>
+        <div class="card"><h3>By construction stage</h3><div class="chart-box" id="box-stage"><canvas id="chart-stage"></canvas></div></div>
+        <div class="card"><h3>By payment method</h3><div class="chart-box" id="box-payment"><canvas id="chart-payment"></canvas></div></div>
+        <div class="card"><h3>Materials bought</h3><div id="materials"></div></div>
+      </section>
+
+      <!-- Vendors -->
+      <section id="tab-vendors" class="tab hidden">
+        <div id="vendor-summary"></div>
+      </section>
+
+      <!-- Recurring -->
+      <section id="tab-recurring" class="tab hidden">
+        <form id="recurring-form" class="card form-grid">
+          <h2 id="rec-title">Add recurring expense</h2>
+          <p class="muted small">Added automatically every month on the chosen day, such as a watchman's salary, machinery rent, or a loan EMI.</p>
+          <input type="hidden" name="id">
+          <label>Name <input name="name" required placeholder="e.g. Site watchman"></label>
+          <label>Amount (₹) <input type="number" name="amount" step="any" min="0" required inputmode="decimal"></label>
+          <label>Category <select name="category" required></select></label>
+          <label>Stage <select name="stage"></select></label>
+          <label>Vendor / paid to <input name="vendor" list="vendor-list" autocomplete="off"></label>
+          <label>Payment method <select name="paymentMethod" required></select></label>
+          <div class="row3">
+            <label>Day of month <input type="number" name="dayOfMonth" min="1" max="31" value="1" required></label>
+            <label>Start month <input type="month" name="startMonth" required></label>
+            <label>End month <input type="month" name="endMonth"></label>
+          </div>
+          <label class="check"><input type="checkbox" name="active" checked> Active</label>
+          <div class="actions">
+            <button class="btn primary" type="submit">Save</button>
+            <button class="btn" type="button" id="rec-cancel" hidden>Cancel</button>
+          </div>
+        </form>
+        <div id="recurring-list"></div>
+      </section>
+
+      <!-- Settings -->
+      <section id="tab-settings" class="tab hidden">
+        <div class="card">
+          <h3>Lists</h3>
+          <p class="muted small">One item per line. Removing an item doesn't change expenses already saved with it.</p>
+          <div class="lists-grid" id="lists-editor"></div>
+          <button class="btn primary" id="save-lists">Save lists</button>
+        </div>
+        <div class="card">
+          <h3>Backup</h3>
+          <div class="actions">
+            <button class="btn" id="backup-download">⬇ Download JSON backup</button>
+            <label class="btn">⬆ Restore from backup <input type="file" id="backup-restore" accept="application/json,.json" hidden></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>This device</h3>
+          <p class="muted small" id="device-info"></p>
+          <button class="btn danger" id="lock">🔒 Lock &amp; forget token on this device</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <datalist id="vendor-list"></datalist>
+  <div id="toast" class="toast hidden"></div>
+</body>
+</html>
