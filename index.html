@@ -60,6 +60,19 @@
 
   <!-- Main app -->
   <div id="app" class="hidden">
+    <!-- Sidebar (laptop) -->
+    <aside class="sidenav">
+      <div class="brand"><img src="icon.svg" alt="" width="32" height="32"> House Expenses</div>
+      <button class="btn primary big side-add" data-tab="add">＋ Add expense</button>
+      <nav>
+        <button data-tab="home"><span>🏠</span>Home</button>
+        <button data-tab="list"><span>📋</span>Expenses</button>
+        <button data-tab="summary"><span>📊</span>Summary</button>
+        <button data-tab="vendors"><span>🏪</span>Vendors</button>
+        <button data-tab="recurring"><span>🔁</span>Recurring</button>
+        <button data-tab="settings"><span>⚙️</span>Settings</button>
+      </nav>
+    </aside>
     <header class="topbar">
       <h1 id="page-title">Home</h1>
       <button id="sync-status" class="sync" title="Sync status"></button>
@@ -67,22 +80,22 @@
 
     <main>
       <!-- Home -->
-      <section id="tab-home" class="tab">
-        <div class="hero">
+      <section id="tab-home" class="tab home-grid">
+        <div class="hero area-hero">
           <div class="hero-label">Total spent on the house</div>
           <div class="hero-value" id="hero-total">₹0</div>
           <div class="hero-sub" id="hero-sub"></div>
         </div>
-        <div class="tiles two" id="home-tiles"></div>
-        <div class="card">
+        <div class="tiles two area-tiles" id="home-tiles"></div>
+        <div class="card area-quick">
           <div class="card-head"><h3>Quick add</h3></div>
           <div class="quick-grid" id="quick-add"></div>
         </div>
-        <div class="card">
+        <div class="card area-recent">
           <div class="card-head"><h3>Recent</h3><button class="link" data-goto="list">See all →</button></div>
           <div id="recent"></div>
         </div>
-        <div class="card">
+        <div class="card area-cats">
           <div class="card-head"><h3>Where the money went</h3><button class="link" data-goto="summary">Details →</button></div>
           <div id="home-cats"></div>
         </div>
@@ -90,22 +103,22 @@
 
       <!-- Add / edit -->
       <section id="tab-add" class="tab hidden">
-        <form id="expense-form" class="form-grid">
+        <form id="expense-form" class="form-grid add-grid">
           <input type="hidden" name="id">
-          <div class="card amount-card">
+          <div class="card amount-card area-amount">
             <label class="amount-label">Amount
               <div class="amount-input"><span>₹</span><input type="number" name="amount" step="any" min="0" required inputmode="decimal" placeholder="0"></div>
               <span class="hint" id="amount-hint"></span>
             </label>
           </div>
 
-          <div class="card">
+          <div class="card area-category">
             <div class="field-label">Category</div>
             <input type="hidden" name="category" required>
             <div class="chip-grid" id="category-chips"></div>
           </div>
 
-          <div class="card">
+          <div class="card area-qty">
             <div class="field-label">Quantity × rate <span class="muted small">(optional, fills in the amount)</span></div>
             <div class="row3">
               <label>Quantity <input type="number" name="quantity" step="any" min="0" inputmode="decimal"></label>
@@ -114,7 +127,7 @@
             </div>
           </div>
 
-          <div class="card stack">
+          <div class="card stack area-details">
             <div>
               <div class="field-label">Paid by</div>
               <input type="hidden" name="paymentMethod" required>
@@ -135,7 +148,8 @@
             <label>Note <input name="note" placeholder="Brand, bill no., details…"></label>
           </div>
 
-          <div class="sticky-actions">
+          <div class="sticky-actions area-actions">
+            <button class="btn danger" type="button" id="delete-edit" hidden>🗑 Delete</button>
             <button class="btn" type="button" id="cancel-edit" hidden>Cancel</button>
             <button class="btn primary big" type="submit" id="save-expense">Save expense</button>
           </div>
@@ -173,13 +187,13 @@
       </section>
 
       <!-- Summary -->
-      <section id="tab-summary" class="tab hidden">
+      <section id="tab-summary" class="tab hidden summary-grid">
         <div class="tiles" id="tiles"></div>
-        <div class="card"><h3>Spend by month</h3><div class="chart-box"><canvas id="chart-month"></canvas></div></div>
+        <div class="card wide"><h3>Spend by month</h3><div class="chart-box"><canvas id="chart-month"></canvas></div></div>
         <div class="card"><h3>By category</h3><div class="chart-box"><canvas id="chart-category"></canvas></div></div>
         <div class="card"><h3>By construction stage</h3><div class="chart-box"><canvas id="chart-stage"></canvas></div></div>
         <div class="card"><h3>By payment method</h3><div class="chart-box"><canvas id="chart-payment"></canvas></div></div>
-        <div class="card"><h3>Materials bought</h3><div id="materials"></div></div>
+        <div class="card wide"><h3>Materials bought</h3><div id="materials"></div></div>
       </section>
 
       <!-- More -->
@@ -199,7 +213,7 @@
       </section>
 
       <!-- Recurring -->
-      <section id="tab-recurring" class="tab hidden">
+      <section id="tab-recurring" class="tab hidden recurring-grid">
         <form id="recurring-form" class="card form-grid">
           <h2 id="rec-title">Add recurring expense</h2>
           <p class="muted small">Added automatically every month on the chosen day, such as a watchman's salary, machinery rent, or a loan EMI.</p>

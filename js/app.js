@@ -31,6 +31,7 @@
   const round2 = n => Math.round(n * 100) / 100;
   const sum = arr => arr.reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const D = () => Store.data;
+  const wideScreen = matchMedia('(min-width: 900px) and (hover: hover)');
 
   const ICONS = [
     [/cement/i, '🏗️'], [/steel|tmt|rod/i, '🔩'], [/sand/i, '⏳'], [/aggregate|jelly|stone|gravel/i, '🪨'],
@@ -126,7 +127,8 @@
   const NAV_OF = { vendors: 'more', recurring: 'more', settings: 'more' };
   let currentTab = 'home';
 
-  $('#nav').addEventListener('click', e => {
+  // Both the bottom nav (phone) and the sidebar (laptop) use data-tab buttons.
+  document.addEventListener('click', e => {
     const b = e.target.closest('button[data-tab]');
     if (!b) return;
     if (b.dataset.tab === 'add' && currentTab !== 'add') resetExpenseForm();
@@ -143,10 +145,12 @@
 
   function showTab(name, fromHash) {
     if (!TITLES[name]) name = 'home';
+    if (name === 'more' && wideScreen.matches) name = 'settings'; // the sidebar replaces the More menu
     currentTab = name;
     if (!fromHash && location.hash.slice(1) !== name) location.hash = name;
     const navTab = NAV_OF[name] || name;
     $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === navTab));
+    $$('.sidenav nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     $$('.tab').forEach(t => t.classList.toggle('hidden', t.id !== `tab-${name}`));
     $('#page-title').textContent = name === 'add' && ef.id.value ? 'Edit expense' : TITLES[name];
     renderAll();
@@ -244,6 +248,7 @@
     const lastPm = localStorage.getItem('hx.lastPayment');
     setPayment(lastPm && D().paymentMethods.includes(lastPm) ? lastPm : D().paymentMethods[0]);
     $('#cancel-edit').hidden = true;
+    $('#delete-edit').hidden = true;
     $('#save-expense').textContent = 'Save expense';
     updateAmountHint();
   }
@@ -265,6 +270,7 @@
     ef.note.value = e.note || '';
     renderChips();
     $('#cancel-edit').hidden = false;
+    $('#delete-edit').hidden = false;
     $('#save-expense').textContent = 'Update expense';
     updateAmountHint();
   }
@@ -297,6 +303,12 @@
     showTab(existing ? 'list' : 'home');
   });
   $('#cancel-edit').addEventListener('click', () => { resetExpenseForm(); history.back(); });
+  $('#delete-edit').addEventListener('click', () => {
+    const id = ef.id.value;
+    resetExpenseForm();
+    deleteWithUndo(id);
+    showTab('list');
+  });
 
   // ---------- Expense rows (shared by list, home, vendors) ----------
   function expenseRow(e) {
@@ -313,6 +325,7 @@
         <div class="amount">${fmt(e.amount)}</div>
         <div class="sub">${qty ? dateLabel(e.date) : ''}</div>
       </div>
+      <button class="row-edit" data-edit="${esc(e.id)}" title="Edit" aria-label="Edit">✏️</button>
       <div class="row-actions">
         <div style="flex:1">${chips}${e.note ? `<div class="meta">${esc(e.note)}</div>` : ''}</div>
         <button class="btn small" data-edit="${esc(e.id)}">✏️ Edit</button>
@@ -326,21 +339,27 @@
     if (edit) return editExpense(edit.dataset.edit);
     const del = e.target.closest('[data-del]');
     if (del) {
-      const x = D().expenses.find(i => i.id === del.dataset.del);
-      if (!x) return;
-      Store.deleteExpense(x.id);
-      renderAll();
-      // Restore under a new id: the old one is tombstoned so other devices drop it too.
-      toast(`Deleted ${fmt(x.amount)}`, 'Undo', () => { Store.upsertExpense({ ...x, id: Store.uid() }); renderAll(); });
+      deleteWithUndo(del.dataset.del);
       return;
     }
     const row = e.target.closest('[data-row]');
     if (row && !e.target.closest('button')) {
+      // Laptop: click a row to edit it. Phone: tap to expand, then Edit / Delete.
+      if (wideScreen.matches) return editExpense(row.dataset.row);
       const wasOpen = row.classList.contains('open');
       $$('.expense.open').forEach(r => r.classList.remove('open'));
       row.classList.toggle('open', !wasOpen);
     }
   });
+
+  function deleteWithUndo(id) {
+    const x = D().expenses.find(i => i.id === id);
+    if (!x) return;
+    Store.deleteExpense(x.id);
+    renderAll();
+    // Restore under a new id: the old one is tombstoned so other devices drop it too.
+    toast(`Deleted ${fmt(x.amount)}`, 'Undo', () => { Store.upsertExpense({ ...x, id: Store.uid() }); renderAll(); });
+  }
 
   function emptyState(icon, text, cta) {
     return `<div class="empty"><span class="big-ic">${icon}</span>${text}${cta ? `<div style="margin-top:12px"><button class="btn primary" data-goto="add">＋ Add expense</button></div>` : ''}</div>`;
