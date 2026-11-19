@@ -1,3 +1,6 @@
+import GH from './github.js';
+import Recurring from './recurring.js';
+
 // In-memory data + sync to GitHub, with a localStorage cache so the app opens offline.
 const Store = (() => {
   const CFG_KEY = 'hx.cfg';
@@ -31,7 +34,13 @@ const Store = (() => {
   let lastErrorWasAuth = false;
   let pending = false;
   let timer = null;
-  let statusCb = () => {};
+  // Subscribers (React) are told about every data or sync-status change.
+  const listeners = new Set();
+  let rev = 0;
+  let status = 'idle';
+  let statusError = null;
+  const emit = () => { rev++; listeners.forEach(l => l()); };
+  const statusCb = (s, e) => { status = s; statusError = e || null; emit(); };
 
   const clone = o => JSON.parse(JSON.stringify(o));
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -84,6 +93,7 @@ const Store = (() => {
       if (e.status === 401 || e.status === 403 || e.status === 404 || !cache) throw e;
       data = normalize(cache.data); sha = cache.sha; dirty = cache.dirty;
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      statusCb('offline');
       return { offline: true };
     }
 
@@ -97,7 +107,7 @@ const Store = (() => {
     }
     if (Recurring.generate(data)) dirty = true;
     persistCache();
-    if (dirty) flush();
+    if (dirty) flush(); else statusCb('saved');
     return { offline: false };
   }
 
@@ -105,6 +115,7 @@ const Store = (() => {
     version++;
     dirty = true;
     persistCache();
+    emit();
     clearTimeout(timer);
     timer = setTimeout(flush, 400);
   }
@@ -166,7 +177,10 @@ const Store = (() => {
     open,
     get data() { return data; },
     get isDirty() { return dirty; },
-    onStatus(cb) { statusCb = cb; },
+    get status() { return status; },
+    get statusError() { return statusError; },
+    getRev: () => rev,
+    subscribe(l) { listeners.add(l); return () => listeners.delete(l); },
     upsertExpense: e => upsert('expenses', e),
     deleteExpense: id => remove('expenses', id),
     upsertRecurring(t) { upsert('recurring', t); if (Recurring.generate(data)) changed(); },
@@ -188,6 +202,9 @@ const Store = (() => {
       localStorage.removeItem(CFG_KEY);
       localStorage.removeItem(CACHE_KEY);
       cfg = null; data = null; sha = null; dirty = false;
+      emit();
     },
   };
 })();
+
+export default Store;

@@ -37,3 +37,5 @@ const Recurring = (() => {
 
   return { generate };
 })();
+
+export default Recurring;

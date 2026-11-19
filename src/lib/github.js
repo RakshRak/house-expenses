@@ -76,3 +76,5 @@ const GH = (() => {
 
   return { load, save };
 })();
+
+export default GH;

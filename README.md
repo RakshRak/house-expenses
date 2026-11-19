@@ -25,12 +25,21 @@ To revoke access, delete the token on GitHub or tap **Lock & forget token** in S
 - Edit lists, download a JSON backup, and restore from one
 - Works offline. Changes sync when you're back online, and edits from two devices are merged.
 
-## Run locally
+## Develop locally
+
+Built with React + Vite.
 
 ```sh
-python3 -m http.server 8000
-# open http://localhost:8000
+npm install
+npm run dev      # http://localhost:5173 with live reload
+npm run build    # production build into dist/
 ```
+
+Pushing to `main` builds and deploys the site automatically (`.github/workflows/deploy.yml`).
+
+- `src/components/`: one file per screen (Home, AddExpense, Expenses, Summary, Vendors, Recurring, Settings)
+- `src/styles.css`: all styling. Colours and fonts are CSS variables at the top.
+- `src/lib/store.js`: data and GitHub sync. `src/lib/github.js` is the GitHub API client.
 
 ## Troubleshooting
 
