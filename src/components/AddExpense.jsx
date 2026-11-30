@@ -62,6 +62,14 @@ export default function AddExpense({ id }) {
     localStorage.setItem('hx.lastStage', e.stage);
     localStorage.setItem('hx.lastPayment', e.paymentMethod);
     toast(existing ? 'Changes saved' : `Saved ${fmt(e.amount)} · ${e.category}`);
+    if (!existing && ev.nativeEvent.submitter?.dataset.another) {
+      // Keep the date, stage, vendor and payment method: the next entry is usually from the same bill.
+      setF(prev => ({ ...prev, category: '', quantity: '', unit: '', rate: '', amount: '', note: '' }));
+      setError('');
+      amountRef.current?.focus();
+      window.scrollTo(0, 0);
+      return;
+    }
     navigate(existing ? 'list' : 'home');
   };
 
@@ -138,6 +146,7 @@ export default function AddExpense({ id }) {
         )}
         <span className="spacer" />
         <button type="button" className="btn" onClick={() => history.back()}>Cancel</button>
+        {!existing && <button type="submit" className="btn another" data-another="1">Save &amp; add another</button>}
         <button type="submit" className="btn primary lg">{existing ? 'Save changes' : 'Save expense'}</button>
       </div>
     </form>

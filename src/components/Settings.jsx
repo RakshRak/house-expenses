@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, Upload, Lock, X, Plus } from 'lucide-react';
 import Store from '../lib/store.js';
 import { todayStr, download } from '../lib/format.js';
-import { Card, useApp } from './ui.jsx';
+import { Card, ThemeSwitch, useApp } from './ui.jsx';
 
 const LISTS = [['categories', 'Categories'], ['stages', 'Construction stages'], ['paymentMethods', 'Payment methods'],
   ['units', 'Units'], ['vendors', 'Saved vendors']];
@@ -60,6 +60,10 @@ export default function Settings() {
   return (
     <div className="settings-grid">
       {LISTS.map(([k, label]) => <ListEditor key={k} k={k} label={label} />)}
+      <Card title="Appearance">
+        <p className="muted small">Light, dark, or match this device's setting.</p>
+        <ThemeSwitch />
+      </Card>
       <Card title="Backup">
         <p className="muted small">Download everything as a JSON file, or restore from one.</p>
         <div className="form-actions">

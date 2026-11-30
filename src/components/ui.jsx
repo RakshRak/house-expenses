@@ -1,4 +1,6 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
+import { Sun, Moon, Monitor } from 'lucide-react';
+import { applyTheme, getTheme } from '../lib/theme.js';
 import { iconFor } from '../lib/icons.js';
 
 // App-wide actions (navigate, toast, edit) without prop-drilling.
@@ -8,6 +10,20 @@ export const useApp = () => useContext(AppContext);
 export function CategoryIcon({ category, size = 'md' }) {
   const Icon = iconFor(category);
   return <span className={`cat-icon ${size}`}><Icon size={size === 'lg' ? 22 : 18} strokeWidth={1.6} /></span>;
+}
+
+export function ThemeSwitch() {
+  const [theme, setTheme] = useState(getTheme);
+  const choose = t => { applyTheme(t); setTheme(t); };
+  return (
+    <div className="theme-switch" role="radiogroup" aria-label="Theme">
+      {[['light', Sun, 'Light'], ['dark', Moon, 'Dark'], ['system', Monitor, 'Match device']].map(([t, Icon, label]) => (
+        <button key={t} role="radio" aria-checked={theme === t} title={label} className={theme === t ? 'active' : ''} onClick={() => choose(t)}>
+          <Icon size={15} />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function Card({ title, action, className = '', children }) {

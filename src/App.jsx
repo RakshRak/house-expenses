@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useS
 import { House, ListOrdered, ChartPie, Store as StoreIcon, Repeat, Settings as SettingsIcon, Plus, Menu, Check, CloudOff, RefreshCw, CircleAlert } from 'lucide-react';
 import Store from './lib/store.js';
 import { fmt } from './lib/format.js';
-import { AppContext } from './components/ui.jsx';
+import { AppContext, ThemeSwitch } from './components/ui.jsx';
 import Unlock from './components/Unlock.jsx';
 import Home from './components/Home.jsx';
 import AddExpense from './components/AddExpense.jsx';
@@ -61,6 +61,21 @@ export default function App() {
     if (cfg) open(cfg);
   }, [open]);
 
+  // Laptop shortcuts: N = new expense, / = search expenses.
+  useEffect(() => {
+    const onKey = e => {
+      if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); location.hash = 'add'; }
+      if (e.key === '/') {
+        e.preventDefault();
+        location.hash = 'list';
+        setTimeout(() => document.querySelector('.search input')?.focus(), 50);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   useEffect(() => {
     const onHash = () => { setRoute(pageFromHash()); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', onHash);
@@ -105,7 +120,7 @@ export default function App() {
             <img src="icon.svg" alt="" width="34" height="34" />
             <div><div className="brand-name">House Ledger</div><div className="brand-sub">Construction expenses</div></div>
           </div>
-          <button className="btn primary block" onClick={() => ctx.navigate('add')}><Plus size={18} /> New expense</button>
+          <button className="btn primary block" onClick={() => ctx.navigate('add')}><Plus size={18} /> New expense <span className="kbd">N</span></button>
           <nav className="side-nav">
             {SIDEBAR.map(key => {
               const { title: t, icon: Icon } = PAGES[key];
@@ -116,7 +131,7 @@ export default function App() {
               );
             })}
           </nav>
-          <div className="side-foot"><SyncBadge /></div>
+          <div className="side-foot"><SyncBadge /><ThemeSwitch /></div>
         </aside>
 
         <div className="main-col">

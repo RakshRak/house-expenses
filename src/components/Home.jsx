@@ -1,6 +1,6 @@
 import { ArrowUpRight, ArrowDownRight, Receipt, ChevronRight } from 'lucide-react';
 import Store from '../lib/store.js';
-import { fmt0, fmtShort, sum, monthKey, daysAgo, byNewest, groupTotals, plural } from '../lib/format.js';
+import { fmt, fmt0, fmtShort, sum, monthKey, monthShort, daysAgo, byNewest, groupTotals, plural } from '../lib/format.js';
 import { Card, CategoryIcon, Empty, useApp } from './ui.jsx';
 import ExpenseRow from './ExpenseRow.jsx';
 
@@ -21,6 +21,8 @@ export default function Home() {
   const recent = [...ex].sort(byNewest).slice(0, 6);
   const cats = groupTotals(ex, 'category').slice(0, 6);
   const max = cats[0]?.value || 1;
+  const trend = [-5, -4, -3, -2, -1, 0].map(o => { const k = monthKey(o); return { k, v: sum(ex.filter(e => e.date.startsWith(k))) }; });
+  const trendMax = Math.max(...trend.map(t => t.v), 1);
 
   return (
     <div className="home-grid">
@@ -45,6 +47,16 @@ export default function Home() {
           <div><span>Last month</span><b>{fmtShort(lastM)}</b></div>
           <div><span>Last 7 days</span><b>{fmtShort(week)}</b></div>
         </div>
+        {ex.length > 0 && (
+          <div className="hero-spark" aria-label="Spend over the last six months">
+            {trend.map((t, i) => (
+              <div key={t.k} className={i === 5 ? 'now' : ''} title={`${monthShort(t.k)}: ${fmt(t.v)}`}>
+                <span style={{ height: Math.max(3, Math.round((t.v / trendMax) * 34)) }} />
+                <small>{monthShort(t.k).split(' ')[0]}</small>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <Card title="Quick add" className="area-quick">
